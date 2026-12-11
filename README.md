@@ -164,3 +164,46 @@ window or pane never restarts it. Turn it off with
 To bring back an agent by hand, even after the server is gone:
 
     cd /src/app && claude --resume 1392b7be-167f-4872-9e55-ac525201dc94
+
+## llm-multiplex
+
+`llm-multiplex/` is a separate Zig program (it does not change the fork, and
+also works with stock tmux). It puts each agent in its own pane of one window,
+`agents`, with a full-width control pane at the bottom: an interactive
+frontend to the agents. Every agent runs its own CLI, so each uses your own
+login or subscription; no API keys are involved.
+
+    cd llm-multiplex && zig build              # needs Zig 0.17
+    zig-out/bin/llm-multiplex                  # claude, codex and gemini
+    zig-out/bin/llm-multiplex -s research claude codex
+    zig-out/bin/llm-multiplex opus:'claude --model opus' local:'ollama run qwen3-coder'
+
+An agent is `name` (the command is the name) or `name:command`. `-s` names
+the session (default `multiplex`), `-L` picks a socket. If the session
+exists, it attaches to it.
+
+The control pane is a full-screen frontend: a scrollable transcript, a
+bordered input box and a status line. Plain text is sent to every agent and
+`@name text` to one (or several `@name`s). Each agent's reply appears as its
+own block, read from the agent's screen (its own input box and footer are left
+out, and start-up screens are skipped). When an agent shows a menu (a
+permission or trust prompt, numbered or not), it appears as a dialog above the
+input: choose with up/down or 1-9 and Enter, or Esc to leave it.
+
+    /agents          list agents, panes, states and questions
+    /show NAME [N]   print the last N lines of an agent's screen
+    /focus NAME      jump to an agent's pane
+    /new SPEC        start another agent
+    /kill NAME       close an agent
+    /stop [NAME]     interrupt (sends Esc)
+    /clear /help
+    /quit            detach; everything keeps running
+    /end             end the session
+
+Keys: Enter sends; Ctrl-J, Alt-Enter or `\` then Enter for a new line;
+pasting keeps newlines; up/down for history; Tab or Enter picks from the `/`
+and `@` suggestions; PgUp/PgDn or the mouse wheel scroll; Esc clears the input
+or interrupts working agents; Ctrl-C twice (or Ctrl-D) detaches.
+
+Each agent's output is also piped (`pipe-pane`) to
+`$TMPDIR/llm-multiplex/<session>/<agent>.log`, used to tell when it is working.
