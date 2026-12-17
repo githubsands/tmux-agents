@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Ask several model providers the same question at once.
+#   llm-proxy/ask-all "question"                      models from ASK_ALL_MODELS in .env
+#   llm-proxy/ask-all -m openai/gpt-5 -m gemini/gemini-2.5-pro "question"
+#   echo "question" | llm-proxy/ask-all               question from stdin
+#   llm-proxy/ask-all --json "question"               machine-readable output
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+exec "$DIR/.venv/bin/python" -I "$DIR/ask_all.py" "$@"

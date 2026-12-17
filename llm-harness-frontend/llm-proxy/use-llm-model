@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Start Claude Code on any model; every request goes through the local LiteLLM proxy.
+#   ./use-llm-model                       Claude (the default)
+#   ./use-llm-model claude/opus           a specific Claude model
+#   ./use-llm-model openai/gpt-5          [any claude args...]
+#   ./use-llm-model gemini/gemini-2.5-pro
+#   ./use-llm-model ollama/qwen3-coder    (runs on this Mac through Ollama)
+#   ./use-llm-model --stop                stop the background proxy
+#   ./use-llm-model --help                show this help
+set -euo pipefail
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+MODEL=""
+CLAUDE_MODEL=""
+case "${1:-}" in
+  --stop) exec "$DIR/start-proxy" --stop ;;
+  --help|-h) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  ""|-*) ;;                                     # default: Claude
+  claude) shift ;;
+  claude/*) CLAUDE_MODEL="${1#claude/}"; shift ;;
+  */*) MODEL="$1"; shift ;;
+  *) echo "Unknown model '$1'. Use claude, claude/<model>, or provider/model (see config.yaml)."; exit 1 ;;
+esac
+[[ "$MODEL" == ollama/* ]] && MODEL="ollama_chat/${MODEL#ollama/}"
+
+URL="$("$DIR/start-proxy")"
+set -a; source "$DIR/.env"; set +a
+
+# Point Claude Code at the proxy; it never talks to a provider directly.
+unset ANTHROPIC_API_KEY
+export ANTHROPIC_BASE_URL="$URL"
+export ANTHROPIC_AUTH_TOKEN="$LITELLM_MASTER_KEY"
+
+if [[ -n "$MODEL" ]]; then
+  # A non-Claude model plays every role (main, subagents, background tasks).
+  export ANTHROPIC_MODEL="$MODEL"
+  export ANTHROPIC_DEFAULT_OPUS_MODEL="$MODEL"
+  export ANTHROPIC_DEFAULT_SONNET_MODEL="$MODEL"
+  export ANTHROPIC_DEFAULT_HAIKU_MODEL="$MODEL"
+  export ANTHROPIC_SMALL_FAST_MODEL="$MODEL"
+  export CLAUDE_CODE_SUBAGENT_MODEL="$MODEL"
+  exec claude "$@"
+elif [[ -n "$CLAUDE_MODEL" ]]; then
+  exec claude --model "$CLAUDE_MODEL" "$@"
+else
+  exec claude "$@"
+fi

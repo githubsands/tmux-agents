@@ -1,0 +1,31 @@
+llm harness
+
+Claude Code with extra mods and support for other models.
+
+claude-code-source/   original Claude Code files
+keep-asking/          adds "Keep asking questions" to question dialogs
+multi-ask/            adds /ask-all to ask several models at once
+llm-proxy/            local proxy every model request goes through
+
+Setup:
+  python3 -m venv llm-proxy/.venv
+  llm-proxy/.venv/bin/pip install 'litellm[proxy]'
+  cp llm-proxy/.env.example llm-proxy/.env   (add your API keys)
+
+Use:
+  llm-proxy/use-llm-model                (Claude, the default)
+  llm-proxy/use-llm-model openai/gpt-5
+  llm-proxy/ask-all "your question"
+
+API keys:
+  All keys go in llm-proxy/.env (git-ignored, never committed):
+    ANTHROPIC_API_KEY=...    from console.anthropic.com (billed per token)
+    OPENAI_API_KEY=...       from platform.openai.com/api-keys
+    GEMINI_API_KEY=...       from aistudio.google.com/apikey
+    OLLAMA_API_BASE=http://localhost:11434   (Ollama needs no key)
+    LITELLM_MASTER_KEY=...   any random string for the local proxy
+    ASK_ALL_MODELS=openai/gpt-5,gemini/gemini-2.5-pro,ollama/qwen3-coder
+  Only fill in providers you use. Everything, Claude included, goes
+  through the proxy. Plain "claude" (not via use-llm-model) still uses
+  your normal login. After changing keys, run
+  "llm-proxy/use-llm-model --stop" so the proxy restarts with them.

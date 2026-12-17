@@ -1,0 +1,1 @@
+{ "name": "keep-asking", "version": "0.1.0", "description": "Adds 'Keep asking questions' and 'Return to original questions' options to every AskUserQuestion dialog.", "types": "./types/index.d.ts" }

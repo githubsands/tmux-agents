@@ -1,0 +1,1 @@
+{ "name": "multi-ask", "version": "0.1.0", "description": "Ask several LLM providers (OpenAI, Gemini, Ollama) the same question at once: /ask-all and an ask_models tool." }

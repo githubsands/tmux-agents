@@ -1,0 +1,5 @@
+.venv/
+.env
+proxy.log
+.proxy.pid
+__pycache__/

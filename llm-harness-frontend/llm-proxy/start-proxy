@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Start the local LiteLLM proxy if it isn't running; every model request goes through it.
+#   ./start-proxy          start (no-op if already up); prints the proxy URL
+#   ./start-proxy --stop   stop it
+set -euo pipefail
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PORT="${LITELLM_PORT:-4000}"
+URL="http://127.0.0.1:$PORT"
+PIDFILE="$DIR/.proxy.pid"
+
+if [[ "${1:-}" == "--stop" ]]; then
+  [[ -f "$PIDFILE" ]] && kill "$(cat "$PIDFILE")" 2>/dev/null && rm -f "$PIDFILE" && echo "Proxy stopped." || echo "No proxy running."
+  exit 0
+fi
+
+up() { curl -sf "$URL/health/liveliness" >/dev/null 2>&1; }
+
+if ! up; then
+  [[ -f "$DIR/.env" ]] || { echo "Missing $DIR/.env: copy .env.example and add your keys." >&2; exit 1; }
+  set -a; source "$DIR/.env"; set +a
+  echo "Starting LiteLLM proxy on $URL (log: $DIR/proxy.log)..." >&2
+  nohup "$DIR/.venv/bin/litellm" --config "$DIR/config.yaml" --host 127.0.0.1 --port "$PORT" \
+    >"$DIR/proxy.log" 2>&1 &
+  echo $! >"$PIDFILE"
+  for _ in $(seq 120); do up && break; sleep 0.5; done
+  up || { echo "Proxy didn't start; see $DIR/proxy.log" >&2; exit 1; }
+fi
+echo "$URL"
